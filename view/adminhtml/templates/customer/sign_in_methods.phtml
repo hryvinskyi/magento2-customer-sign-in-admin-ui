@@ -1,0 +1,88 @@
+<?php
+/**
+ * Copyright (c) 2026. Volodymyr Hryvinskyi. All rights reserved.
+ * Author: Volodymyr Hryvinskyi <volodymyr@hryvinskyi.com>
+ * GitHub: https://github.com/hryvinskyi
+ */
+
+/**
+ * The customer's sign-in methods; the remove buttons only for a role that may manage them
+ *
+ * The tab is rendered inside the customer form, so a remove is a button whose data-post the page's handler sends as a
+ * form of its own, never a nested form.
+ *
+ * @var \Hryvinskyi\CustomerSignInAdminUi\Block\Adminhtml\Customer\SignInMethodsTab $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+$customerId = $block->getCustomerId();
+if ($customerId === null) {
+    return;
+}
+$signInMethods = $block->getSignInMethods();
+$factors = $signInMethods->factors($customerId);
+$canManage = $signInMethods->canManage();
+?>
+<div class="fieldset-wrapper customer-sign-in-methods">
+    <div class="fieldset-wrapper-title">
+        <span class="title"><?= $escaper->escapeHtml(__('Sign-in methods')) ?></span>
+    </div>
+    <?php if ($factors === []): ?>
+        <p><?= $escaper->escapeHtml(__('This customer signs in with their password alone.')) ?></p>
+    <?php else: ?>
+        <div class="admin__data-grid-wrap admin__data-grid-wrap-static">
+            <table class="data-grid">
+                <thead>
+                    <tr>
+                        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Method')) ?></th>
+                        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Name')) ?></th>
+                        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Added')) ?></th>
+                        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Last Used')) ?></th>
+                        <?php if ($canManage): ?>
+                            <th class="data-grid-th"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                        <?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($factors as $factor): ?>
+                        <tr>
+                            <td><?= $escaper->escapeHtml($factor['method']) ?></td>
+                            <td><?= $escaper->escapeHtml($factor['name']) ?></td>
+                            <td><?= $escaper->escapeHtml($factor['added']) ?></td>
+                            <td><?= $escaper->escapeHtml($factor['lastUsed'] ?? __('Never')) ?></td>
+                            <?php if ($canManage): ?>
+                                <td>
+                                    <?php if ($factor['removable']): ?>
+                                        <?php $removeAction = $signInMethods->removeAction(
+                                            $customerId,
+                                            $factor['factorId']
+                                        ); ?>
+                                        <button type="button"
+                                                class="action-secondary"
+                                                data-role="customer-sign-in-remove"
+                                                data-post="<?= $escaper->escapeHtmlAttr($removeAction) ?>">
+                                            <span><?= $escaper->escapeHtml(__('Remove')) ?></span>
+                                        </button>
+                                    <?php endif; ?>
+                                </td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($canManage): ?>
+            <div class="admin__field-note">
+                <?= $escaper->escapeHtml(
+                    __('Recovery codes go with the customer\'s last second-step method or with Remove all.')
+                ) ?>
+            </div>
+            <button type="button"
+                    class="action-default"
+                    data-role="customer-sign-in-remove-all"
+                    data-post="<?= $escaper->escapeHtmlAttr($signInMethods->removeAllAction($customerId)) ?>">
+                <span><?= $escaper->escapeHtml(__('Remove all')) ?></span>
+            </button>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
